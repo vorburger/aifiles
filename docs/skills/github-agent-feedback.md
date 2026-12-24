@@ -47,10 +47,13 @@ Only execute these steps after `@vorburger` explicitly approves the Human Review
 2. If local commits were approved:
    - Confirm `git log -1 --format='%an <%ae>'` is `vorburger-agent <github-agent@vorburger.ch>`.
    - Push only the approved branch to `vorburger-agent/<repo>` over HTTPS (for example `git push https://github.com/vorburger-agent/<repo>.git <branch>`).
-3. If a reply comment was approved and `post_as_agent` is not `false`:
-   - Post the approved comment/reply via `github` MCP or `gh pr comment` / `gh issue comment` / REST reply endpoint.
+3. If creating an upstream PR or posting a reply comment was approved and `post_as_agent` is not `false`:
+   - On local NixOS (stdio MCP), use the `github` MCP write tools.
+   - On Antigravity Remote, the built-in **Antigravity for GitHub** App token (`gh`) can write to `vorburger-agent/*` repos, but GitHub returns `HTTP 403 Resource not accessible by integration` on upstream repos where the app is not installed (for example `vorburger/aifiles` or `tiiuae/flakevuln`).
+   - When the project-scoped `VORBURGER_AGENT_GITHUB_TOKEN` Network secret (`allowed-hosts: api.github.com`) is configured, verify `GET https://api.github.com/user` with `Authorization: Bearer $VORBURGER_AGENT_GITHUB_TOKEN` returns `login: "vorburger-agent"`, then call the GitHub REST API (`POST /repos/{owner}/{repo}/pulls`, `POST /repos/{owner}/{repo}/issues/{number}/comments`, or `POST /repos/{owner}/{repo}/pulls/{number}/comments/{id}/replies`) without ever printing or logging the token variable.
+   - If `VORBURGER_AGENT_GITHUB_TOKEN` is not configured, provide the one-click compare URL or drafted reply for `@vorburger` to submit.
    - If `post_as_agent: false`, do not post as `@vorburger-agent`; provide the final text (or bullet points if `llm_prose: false`) for `@vorburger` to post personally.
-4. Report the pushed commit SHA(s) and posted comment URL(s) back to `@vorburger`.
+4. Report the pushed commit SHA(s) and created PR / posted comment URL(s) back to `@vorburger`.
 
 ---
 
@@ -105,6 +108,32 @@ For 24/7 cloud execution even when your laptop is off:
 5. During permission review, grant only read-only checks (`scripts/github-agent-feedback.ts`, `gh pr view`, `gh pr diff`, `gh pr checks`, `gh issue view`, `read_url(raw.githubusercontent.com)`, local git read/commit commands). Never grant `git push`, `gh pr comment`, `gh issue comment`, `gh pr review`, or bare `gh api`.
 
 Cloud automations run in fresh VMs without local disk persistence across runs, so they rely on stateless detection (comments/reviews newer than `@vorburger-agent`'s last commit or reply).
+
+## Upstream PRs & Comments on Antigravity Remote (PAT Setup & Security)
+
+The **Antigravity for GitHub** GitHub App token (`gh`) can read any public repository and push commits to `vorburger-agent/*` forks (which automatically updates existing upstream PRs like `tiiuae/flakevuln#44`), but GitHub blocks GitHub App user tokens with `HTTP 403 Resource not accessible by integration` when calling `POST /pulls` or `POST /issues/{n}/comments` on upstream repositories where the app is not installed.
+
+To allow Antigravity Remote to open upstream PRs and post human-approved replies as `@vorburger-agent`, configure a **project-scoped Antigravity Remote Network secret** (see [Antigravity Remote Agents Network secrets](https://antigravity.google/docs/remote-agents/#network-secrets-and-environment-variables) and the existing PAT checklist at [`nixfiles.vorburger.ch/reference/github-mcp`](https://nixfiles.vorburger.ch/reference/github-mcp/)):
+
+- **GitHub token type & format:** GitHub **Personal access token (classic)** (`ghp_...`) generated while signed in as **`@vorburger-agent`** (never `@vorburger`). Fine-grained PATs cannot write to third-party public repositories.
+- **Expiration:** **90 days** (at most 180 days; never _No expiration_).
+- **Scopes:** **`public_repo` only** (or `repo` only if `@vorburger-agent` is explicitly invited to private repositories). Leave `workflow`, `admin:*`, `delete_repo`, `user`, `write:packages`, and all other scopes unchecked.
+- **Antigravity credential kind:** **Network secret** (proxy-injected HTTP secret) configured under **Project Settings -> Environment -> Network secrets** (or `/credentials` in `agy --remote-agent`) — **project-scoped only, never global**.
+- **Environment variable name:** `VORBURGER_AGENT_GITHUB_TOKEN`
+- **Allowed hosts:** `api.github.com`
+- **HTTP header format:** Send `Authorization: Bearer $VORBURGER_AGENT_GITHUB_TOKEN` alongside `Accept: application/vnd.github+json` and `X-GitHub-Api-Version: 2022-11-28` to `https://api.github.com/...`. The egress proxy swaps the VM stand-in value for the real PAT only on requests to `api.github.com`.
+
+### Prompt-Injection & Confused-Deputy Security Trade-off
+
+Adding a write PAT requires careful scoping so it does **not** weaken the human-in-the-loop boundary:
+
+- **What a Network secret prevents:** Exfiltration. The VM only sees a placeholder value in `$VORBURGER_AGENT_GITHUB_TOKEN`; neither a prompt-injected agent nor untrusted code can read or send the real PAT to any host other than `api.github.com`.
+- **What a Network secret does NOT prevent on its own:** Confused-deputy writes to `api.github.com`. If `VORBURGER_AGENT_GITHUB_TOKEN` is attached to the **same** project that runs unattended Phase 1 automations, then:
+  - A **Turbo**-mode run (or any granted command like `curl` / `bun -e`) could be prompt-injected into posting comments or opening PRs.
+  - Even with strict LLM command grants, **untrusted code executed during Phase 1 tests** (for example `pytest`, `bun test`, or a build script in a cloned PR repo) runs in the same VM environment and could issue a `POST https://api.github.com/...` request using `$VORBURGER_AGENT_GITHUB_TOKEN`.
+- **Recommended 2-project isolation on Antigravity Remote:**
+  1. **Unattended polling project (for example `vorburger-agent-watch`):** Runs the scheduled Cloud `/automation` in **Request Review** mode with read-only grants and **no `VORBURGER_AGENT_GITHUB_TOKEN` attached** (and never set globally). Even a fully compromised LLM or malicious test script has zero credentials for upstream PR/comment writes.
+  2. **Interactive publish project (for example `vorburger-agent-automation`):** Holds the project-scoped `VORBURGER_AGENT_GITHUB_TOKEN` Network secret with Permission preset set to **Request Review** (never Turbo). Use this project interactively to open PRs and post human-approved replies after inspecting the Phase 1 diff and draft.
 
 ## Manual CLI Usage
 

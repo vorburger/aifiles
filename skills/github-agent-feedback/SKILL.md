@@ -50,7 +50,10 @@ Only execute these steps after `@vorburger` explicitly approves the Human Review
 2. If local commits were approved:
    - Confirm `git log -1 --format='%an <%ae>'` is `vorburger-agent <github-agent@vorburger.ch>`.
    - Push only the approved branch to `vorburger-agent/<repo>` over HTTPS (for example `git push https://github.com/vorburger-agent/<repo>.git <branch>`).
-3. If a reply comment was approved and `post_as_agent` is not `false`:
-   - Post the approved comment/reply via `github` MCP or `gh pr comment` / `gh issue comment` / REST reply endpoint.
+3. If creating an upstream PR or posting a reply comment was approved and `post_as_agent` is not `false`:
+   - On local NixOS (stdio MCP), use the `github` MCP write tools.
+   - On Antigravity Remote, the built-in **Antigravity for GitHub** App token (`gh`) can write to `vorburger-agent/*` repos, but GitHub returns `HTTP 403 Resource not accessible by integration` on upstream repos where the app is not installed (for example `vorburger/aifiles` or `tiiuae/flakevuln`).
+   - When the project-scoped `VORBURGER_AGENT_GITHUB_TOKEN` Network secret (`allowed-hosts: api.github.com`) is configured, verify `GET https://api.github.com/user` with `Authorization: Bearer $VORBURGER_AGENT_GITHUB_TOKEN` returns `login: "vorburger-agent"`, then call the GitHub REST API (`POST /repos/{owner}/{repo}/pulls`, `POST /repos/{owner}/{repo}/issues/{number}/comments`, or `POST /repos/{owner}/{repo}/pulls/{number}/comments/{id}/replies`) without ever printing or logging the token variable.
+   - If `VORBURGER_AGENT_GITHUB_TOKEN` is not configured, provide the one-click compare URL or drafted reply for `@vorburger` to submit.
    - If `post_as_agent: false`, do not post as `@vorburger-agent`; provide the final text (or bullet points if `llm_prose: false`) for `@vorburger` to post personally.
-4. Report the pushed commit SHA(s) and posted comment URL(s) back to `@vorburger`.
+4. Report the pushed commit SHA(s) and created PR / posted comment URL(s) back to `@vorburger`.
