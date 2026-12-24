@@ -6,6 +6,7 @@ This project (and Git repository) contains the following files & directories:
 - `docs/` : Documentation about this repo itself; the source code of the https://ai.vorburger.ch website
 - `skills/` : The [Agent Skills](https://agentskills.io), with "capabilities" and "expertise" used by the Agent; 📚 Library of Alexandria!
 - `scripts/` : Typescript scripts
+- `sidecars/` : Scheduled Antigravity App sidecars and automations
 
 A separate private repo can contain a structure such as:
 

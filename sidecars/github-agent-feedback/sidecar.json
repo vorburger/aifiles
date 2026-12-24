@@ -1,0 +1,63 @@
+{
+  "display_name": "GitHub Agent Feedback",
+  "description": "Checks open PRs and issues authored by @vorburger-agent every 30 minutes (read-only, zero LLM tokens when idle) and starts a review conversation for human-in-the-loop approval before any push or comment.",
+  "builtin": "schedule",
+  "args": ["CRON_TZ=Europe/Zurich */30 * * * *", "/bin/bash", "run.sh"],
+  "restart_policy": "always",
+  "env": {
+    "AIFILES_DIR": "${aifiles_dir}",
+    "GITHUB_AGENT_LOGIN": "${agent_login}",
+    "GITHUB_OPERATOR_LOGIN": "${operator_login}"
+  },
+  "arguments": [
+    {
+      "key": "aifiles_dir",
+      "description": "Local path or folder URI for your vorburger/aifiles checkout.",
+      "workspace_arg": {}
+    },
+    {
+      "key": "agent_login",
+      "description": "GitHub login of the AI agent account to monitor.",
+      "string_arg": {
+        "default_value": "vorburger-agent",
+        "placeholder": "vorburger-agent"
+      }
+    },
+    {
+      "key": "operator_login",
+      "description": "Human operator GitHub login whose comments are included and tagged as operator.",
+      "string_arg": {
+        "default_value": "vorburger",
+        "placeholder": "vorburger"
+      }
+    }
+  ],
+  "agent_permissions": {
+    "workspace_uris": ["${aifiles_dir}"],
+    "access_grants": [
+      "command(scripts/github-agent-feedback.ts)",
+      "command(gh pr view)",
+      "command(gh pr diff)",
+      "command(gh pr checks)",
+      "command(gh issue view)",
+      "command(git clone)",
+      "command(git fetch)",
+      "command(git status)",
+      "command(git diff)",
+      "command(git log)",
+      "command(git checkout)",
+      "command(git add)",
+      "command(git commit)",
+      "command(git config)",
+      "read_url(github.com)",
+      "read_url(api.github.com)",
+      "read_url(raw.githubusercontent.com)",
+      "mcp(github/get_file_contents)",
+      "mcp(github/get_pull_request)",
+      "mcp(github/get_pull_request_comments)",
+      "mcp(github/get_pull_request_reviews)",
+      "mcp(github/get_issue)",
+      "mcp(github/get_issue_comments)"
+    ]
+  }
+}
