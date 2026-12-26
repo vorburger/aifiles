@@ -36,3 +36,12 @@ Files under a directory named `skills/` containing `name:` and `description:` YA
 - Use the body to explain what and why, vs. how.
 - Do not end the subject line with a dot.
 - Before creating a commit, test the repository. Refer to the `testing` skill for how to test.
+
+## Draft Commit Messages (SQUASH_MSG)
+
+When staging verified changes for the user to commit (without running `git commit`), write a draft commit message following the guidelines above to the worktree's native `SQUASH_MSG` file:
+
+- Resolve the path with `git rev-parse --git-path SQUASH_MSG` (returns `.git/SQUASH_MSG` in normal repositories and `.git/worktrees/<name>/SQUASH_MSG` in linked worktrees).
+- Skip writing `SQUASH_MSG` if staging was skipped due to unrelated pre-existing staged changes, or if a Git operation is already in progress (`MERGE_HEAD`, `CHERRY_PICK_HEAD`, `REVERT_HEAD`, `REBASE_HEAD`, `rebase-merge`, or `rebase-apply` exists in `$(git rev-parse --git-dir)`).
+- On follow-up refinement turns before the user commits the current task, stage the refined edits and refresh `SQUASH_MSG` so it reflects the full staged change.
+- In sandboxed agent environments where `.git/` is mounted read-only, write `SQUASH_MSG` with `BypassSandbox: true`.

@@ -37,3 +37,12 @@ The `skills-ref` package is also available in the default `devShell` for manual 
 nix develop
 skills-ref validate skills/your-skill
 ```
+
+## Git Staging & Draft Commit Messages
+
+- Once verification succeeds, check `git diff --cached --quiet`.
+- If the Git index has no pre-existing unrelated staged changes (or only this task's earlier edits on a follow-up refinement turn), stage only the exact paths created or modified by the task (`git add <paths>`, never `git add -A` or `git add .`).
+- Resolve `git rev-parse --git-path SQUASH_MSG` and — unless a merge, cherry-pick, revert, or rebase state exists (`MERGE_HEAD`, `CHERRY_PICK_HEAD`, `REVERT_HEAD`, `REBASE_HEAD`, `rebase-merge`, or `rebase-apply` in `$(git rev-parse --git-dir)`) — write or refresh a draft commit message following [`skills/git-commit-messages/SKILL.md`](skills/git-commit-messages/SKILL.md) there.
+- In sandboxed agent environments where `.git/` is mounted read-only, run state-changing Git commands and write `SQUASH_MSG` with `BypassSandbox: true`.
+- If unrelated staged changes already exist in the index, leave your edits unstaged, do NOT write `SQUASH_MSG`, and notify the user so commits are not tangled.
+- Never run `git commit` or `git push` unless explicitly instructed by the user.
