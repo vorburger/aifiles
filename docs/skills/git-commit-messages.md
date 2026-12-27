@@ -31,6 +31,7 @@ Files under a directory named `skills/` containing `name:` and `description:` YA
 - Keep the subject line (TL;DR) short (maximum 60 characters).
 - Use the imperative mood in the subject line (e.g., "Add feature" instead of "Added feature").
 - Use the body to explain what and why, vs. how.
+- Always separate individual `-` bullet points in the commit message body with a blank line between them.
 - Do not end the subject line with a dot.
 - Before creating a commit, test the repository. Refer to the `testing` skill for how to test.
 
